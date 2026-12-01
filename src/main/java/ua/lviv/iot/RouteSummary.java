@@ -1,14 +1,15 @@
 package ua.lviv.iot;
 
+import java.util.List;
 import java.util.Objects;
 
 /**
  * Record для збереження підсумкових показників обробки туристичних маршрутів.
  *
- * @param validCount        кількість коректних маршрутів
- * @param averageLengthKm   середня довжина маршруту у км
- * @param maxElevationM     максимальний набір висоти у м
- * @param totalDays         сумарна тривалість у днях
+ * @param validCount      кількість коректних маршрутів
+ * @param averageLengthKm середня довжина маршруту у км
+ * @param maxElevationM   максимальний набір висоти у м
+ * @param totalDays       сумарна тривалість у днях
  */
 public record RouteSummary(int validCount, double averageLengthKm, int maxElevationM, int totalDays) {
 
@@ -23,28 +24,32 @@ public record RouteSummary(int validCount, double averageLengthKm, int maxElevat
     }
 
     /**
-     * Статична фабрика для обчислення показників зі списку об'єктів Route.
+     * Статична фабрика для потокового обчислення показників зі списку об'єктів Route.
      *
      * @param routes список коректних маршрутів
      * @return новий об'єкт RouteSummary
      */
-    public static RouteSummary fromRoutes(java.util.List<Route> routes) {
+    public static RouteSummary fromRoutes(List<? extends Route> routes) {
         Objects.requireNonNull(routes, "Список маршрутів не може бути null");
-        if (routes.isEmpty()) {
-            return new RouteSummary(0, 0.0, 0, 0);
-        }
+        List<Route> validRoutes = routes.stream()
+                .filter(Objects::nonNull)
+                .map(Route.class::cast)
+                .toList();
 
-        double sumLength = 0.0;
-        int maxElevation = 0;
-        int sumDays = 0;
+        double averageLengthKm = validRoutes.stream()
+                .mapToDouble(Route::getLengthKm)
+                .average()
+                .orElse(0.0);
 
-        for (Route r : routes) {
-            sumLength += r.getLengthKm();
-            maxElevation = Math.max(maxElevation, r.getElevationM());
-            sumDays += r.getDays();
-        }
+        int maxElevationM = validRoutes.stream()
+                .mapToInt(Route::getElevationM)
+                .max()
+                .orElse(0);
 
-        double avgLength = sumLength / routes.size();
-        return new RouteSummary(routes.size(), avgLength, maxElevation, sumDays);
+        int totalDays = validRoutes.stream()
+                .mapToInt(Route::getDays)
+                .sum();
+
+        return new RouteSummary(validRoutes.size(), averageLengthKm, maxElevationM, totalDays);
     }
 }
