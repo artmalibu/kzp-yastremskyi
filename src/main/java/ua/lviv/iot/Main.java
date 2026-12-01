@@ -3,7 +3,7 @@ package ua.lviv.iot;
 import java.util.List;
 
 /**
- * Головний клас-точки входу CLI.
+ * Головний клас-точка входу CLI.
  */
 public final class Main {
 
@@ -35,6 +35,7 @@ public final class Main {
 
             String report = controller.buildReport();
             System.out.print(report);
+            System.out.print(controller.buildStreamAnalyticsReport(3, 5, "Мармароси"));
 
             FileReport.writeReport(parser.getOutputPath(), report);
         } catch (Exception e) {

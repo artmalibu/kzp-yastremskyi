@@ -1,11 +1,14 @@
 package ua.lviv.iot;
 
 import java.util.ArrayList;
+import java.util.IntSummaryStatistics;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
 
 /**
- * Контролер для керування читанням, валідацією та звітністю маршрутів.
+ * Контролер для керування читанням, валідацією, звітуванням та потоковою аналітикою маршрутів.
  */
 public final class RouteController {
 
@@ -36,7 +39,7 @@ public final class RouteController {
     }
 
     /**
-     * Формує текст підсумкового звіту.
+     * Формує текст підсумкового звіту (повна сумісність із ЛР № 1–3).
      *
      * @return текстовий звіт
      */
@@ -57,6 +60,49 @@ public final class RouteController {
                 sb.append(String.format(Locale.ROOT, "- %s%n", err));
             }
         }
+
+        return sb.toString();
+    }
+
+    /**
+     * Формує текстовий блок результатів потокової аналітики Stream API (ЛР № 4).
+     *
+     * @param maxDifficulty  поріг складності для фільтрування
+     * @param topLimit       кількість елементів у вибірці top-N
+     * @param searchRouteName назва маршруту для Optional-пошуку
+     * @return форматований звіт Stream API запитів
+     */
+    public String buildStreamAnalyticsReport(int maxDifficulty, int topLimit, String searchRouteName) {
+        List<Route> filtered = RouteStreamQueries.filterByMaxDifficulty(routes, maxDifficulty);
+        List<String> names = RouteStreamQueries.mapToNames(routes);
+        Map<RouteKind, Double> lengthByKind = RouteStreamQueries.totalLengthByKind(routes);
+        IntSummaryStatistics elevationStats = RouteStreamQueries.elevationStatistics(routes);
+        List<Route> topRoutes = RouteStreamQueries.topLongestRoutes(routes, topLimit);
+        Optional<Route> found = RouteStreamQueries.findFirstByName(routes, searchRouteName);
+
+        StringBuilder sb = new StringBuilder();
+        sb.append(String.format(Locale.ROOT, "%n=== ПОТОКОВА АНАЛІТИКА STREAM API ===%n"));
+        sb.append(String.format(Locale.ROOT, "Маршрути зі складністю <= %d: %d%n", maxDifficulty, filtered.size()));
+        sb.append(String.format(Locale.ROOT, "Усі назви: %s%n", names));
+        sb.append(String.format(Locale.ROOT, "Сумарна довжина за видами (км): %s%n", lengthByKind));
+
+        if (elevationStats.getCount() == 0) {
+            sb.append(String.format(Locale.ROOT, "Статистика набору висоти: порожній набір (count=0)%n"));
+        } else {
+            sb.append(String.format(Locale.ROOT,
+                    "Статистика набору висоти (м): count=%d, sum=%d, min=%d, avg=%.2f, max=%d%n",
+                    elevationStats.getCount(),
+                    elevationStats.getSum(),
+                    elevationStats.getMin(),
+                    elevationStats.getAverage(),
+                    elevationStats.getMax()));
+        }
+
+        sb.append(String.format(Locale.ROOT, "Топ-%d найдовших маршрутів: %s%n",
+                topLimit, RouteStreamQueries.mapToNames(topRoutes)));
+        sb.append(String.format(Locale.ROOT, "Пошук '%s': %s%n",
+                searchRouteName,
+                found.map(Route::toString).orElse("не знайдено")));
 
         return sb.toString();
     }
