@@ -1,5 +1,6 @@
 package ua.lviv.iot;
 
+import java.nio.file.Path;
 import java.util.List;
 
 /**
@@ -36,6 +37,7 @@ public final class Main {
             String report = controller.buildReport();
             System.out.print(report);
             System.out.print(controller.buildStreamAnalyticsReport(3, 5, "Мармароси"));
+            System.out.print(controller.exportAndVerifyRoundTrip(Path.of("out", "routes-export.csv")));
 
             FileReport.writeReport(parser.getOutputPath(), report);
         } catch (Exception e) {
