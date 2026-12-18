@@ -1,14 +1,7 @@
-# КЗП — Лабораторна робота № 6 (Варіант 26)
+## Версія 0.2.0 (ЛР № 7 — ООП-обробка даних)
 
-Обробка даних туристичних маршрутів засобами Python (`CSV` $\rightarrow$ типізована валідація $\rightarrow$ агрегування у `list`, `set`, `dict` $\rightarrow$ детермінований текстовий звіт `UTF-8` та CLI).
-
-> Примітка щодо структури репозиторію: гілка `python/main` ізольована від Java-блоку (`main`), щоб кожна підсистема мала незалежну структуру файлів, CI та релізний цикл.
-
-## Вимоги та встановлення
-- Python **3.11+**
-- Створення віртуального середовища та встановлення в режимі розробки:
-
-```powershell
-python -m venv .venv
-.venv\Scripts\python.exe -m pip install -e ".[dev]"
-
+- Об'єктна модель маршрутів у `src/kzp_lab06/models.py`: базовий клас `Route` з `@property`-валідацією, спеціальними методами (`__str__`, `__repr__`, `__eq__`) та `sort_key()`.
+- Підтипи `HikingRoute` і `CyclingRoute` зі спільною поліморфною операцією `difficulty_score()`.
+- Протокол `RouteScorable` (`typing.Protocol`, `@runtime_checkable`) для поліморфного аналізу в `analysis.py` без перевірок `isinstance`.
+- Незмінний підсумок `@dataclass(frozen=True) class RouteSummary`.
+- Власний контекстний менеджер `Utf8ReportWriter` для безпечного запису текстових звітів у UTF-8.
